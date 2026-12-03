@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+public/pdfjs/
+public/tesseract/
+public/tessdata/
+launcher/app.zip
+launcher/*.exe
+*.log
