@@ -6,7 +6,7 @@ import { runChecks } from '../engine/checks';
 import { buildSummary } from '../engine/summary';
 import { currencyTag } from '../engine/format';
 import { download, excelWorkbook, htmlReport, ratiosCsv, slug } from '../export/exporters';
-import { readLibrary, removeFromLibrary, saveToLibrary, type Action, type State } from './store';
+import { confirmDiscard, LIBRARY_LIMIT, readLibrary, removeFromLibrary, saveToLibrary, type Action, type State } from './store';
 import { Button, Card, Chip, Empty } from './components';
 import { useState } from 'react';
 import { useT } from './i18n';
@@ -59,7 +59,18 @@ export function LibraryView({ state, dispatch, notify }: { state: State; dispatc
   const { t, entity } = useT();
   const [lib, setLib] = useState(readLibrary);
   const fileRef = useRef<HTMLInputElement>(null);
-  const open = (ds: Dataset) => { dispatch({ type: 'load', ds: structuredClone(ds), outcome: null, tab: 'dashboard' }); };
+  const open = (ds: Dataset) => { if (confirmDiscard(state)) dispatch({ type: 'load', ds: structuredClone(ds), outcome: null, tab: 'dashboard' }); };
+  const save = () => {
+    const r = saveToLibrary(state.ds);
+    if (!r.ok) { notify('Couldn’t save: storage on this PC is full. Remove some saved companies or export a case file.'); return; }
+    setLib(r.lib);
+    dispatch({ type: 'clean' });
+    const extra = r.dropped.length ? ` Oldest entry “${r.dropped[0].ds.company}” was removed (limit ${LIBRARY_LIMIT}).` : '';
+    notify(`${r.replaced ? 'Updated' : 'Saved'} “${state.ds.company}”.${extra}`);
+  };
+  const remove = (id: string, name: string) => {
+    if (window.confirm(`Remove “${name}” from saved companies? This cannot be undone.`)) setLib(removeFromLibrary(id));
+  };
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-6 lg:p-8">
@@ -69,8 +80,8 @@ export function LibraryView({ state, dispatch, notify }: { state: State; dispatc
           <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{t('Saved on this computer. Export a case file (.json) to share it or move it to another PC.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => { setLib(saveToLibrary(state.ds)); notify(`Saved “${state.ds.company}”.`); }}><Save size={14} /> {t('Save current')}</Button>
-          <Button onClick={() => download(`${slug(state.ds)}.halnagad.json`, JSON.stringify({ app: 'halnagad', version: 1, dataset: state.ds }, null, 1), 'application/json')}><FileJson size={14} /> {t('Export case file')}</Button>
+          <Button variant="primary" onClick={save}><Save size={14} /> {t('Save current')}</Button>
+          <Button onClick={() => { download(`${slug(state.ds)}.halnagad.json`, JSON.stringify({ app: 'halnagad', version: 1, dataset: state.ds }, null, 1), 'application/json'); dispatch({ type: 'clean' }); }}><FileJson size={14} /> {t('Export case file')}</Button>
           <Button onClick={() => fileRef.current?.click()}><FolderOpen size={14} /> {t('Open case file')}</Button>
           <input ref={fileRef} type="file" accept=".json" className="hidden" onChange={async (e) => {
             const f = e.target.files?.[0];
@@ -78,8 +89,12 @@ export function LibraryView({ state, dispatch, notify }: { state: State; dispatc
             if (!f) return;
             try {
               const j = JSON.parse(await f.text());
-              const ds: Dataset = j.dataset ?? j;
-              if (!ds.current || !ds.prior) throw new Error('not a Halnagad case');
+              const ds: Dataset = j?.dataset ?? j;
+              const ok = (p: unknown) => !!p && typeof p === 'object' && typeof (p as { v?: unknown }).v === 'object' && (p as { v?: unknown }).v !== null;
+              if (!ds || !ok(ds.current) || !ok(ds.prior)) throw new Error('this is not a Halnagad case file');
+              ds.company = ds.company || f.name.replace(/\.halnagad\.json$|\.json$/i, '');
+              ds.current.label = ds.current.label || 'Current';
+              ds.prior.label = ds.prior.label || 'Prior';
               ds.entity = ds.entity || 'corporate';
               ds.unit = ds.unit || '1';
               ds.periodMonths = ds.periodMonths || 12;
@@ -102,7 +117,7 @@ export function LibraryView({ state, dispatch, notify }: { state: State; dispatc
                     <div className="text-[12px] text-slate-500">{entity(e.ds.entity)}{e.ds.sector ? ` · ${e.ds.sector}` : ''} · {e.ds.current.label} vs {e.ds.prior.label} · saved {new Date(e.savedAt).toLocaleDateString()}</div>
                   </button>
                   {sc !== null && <Chip tone={sc >= 70 ? 'brand' : sc >= 45 ? 'amber' : 'rose'}>Health {sc}</Chip>}
-                  <Button size="sm" variant="danger" onClick={() => setLib(removeFromLibrary(e.id))} title="Remove"><Trash2 size={13} /></Button>
+                  <Button size="sm" variant="danger" onClick={() => remove(e.id, e.ds.company)} title="Remove"><Trash2 size={13} /></Button>
                 </li>
               );
             })}

@@ -1,7 +1,8 @@
 // Copies the offline engines (PDF cmaps/fonts, Tesseract worker/core, language data) into public/.
 import { cpSync, mkdirSync, existsSync, copyFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-const root = new URL('..', import.meta.url).pathname;
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url));
 const nm = join(root, 'node_modules');
 const pub = join(root, 'public');
 const cp = (from, to) => { mkdirSync(join(to, '..'), { recursive: true }); cpSync(from, to, { recursive: true }); };
