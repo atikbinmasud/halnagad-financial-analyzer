@@ -6,7 +6,7 @@ import { money } from '../engine/format';
 import { importPastedText, ImportOutcome, PdfPasswordError, remap } from '../import';
 import { importAndMerge, runImport, runOcr } from './importClient';
 import { useT } from './i18n';
-import type { Action, State } from './store';
+import { confirmDiscard, type Action, type State } from './store';
 import { Button, Card, Chip, cx, Field, inputCls, Modal, Progress, Segmented } from './components';
 
 const ACCEPT = '.pdf,.xlsx,.xlsm,.xlsb,.xls,.ods,.fods,.csv,.tsv,.txt,.prn,.docx,.doc,.rtf,.html,.htm,.xhtml,.xml,.xbrl';
@@ -48,6 +48,7 @@ export function ImportView({ state, dispatch, notify }: { state: State; dispatch
   }, [entity, accept]);
 
   const handleFiles = useCallback(async (files: File[]) => {
+    if (!confirmDiscard(state)) return;
     if (files.length === 1) return handleFile(files[0]);
     setError(null);
     setBusy({ p: 0.01, msg: `Reading ${files.length} reports…` });
@@ -60,7 +61,7 @@ export function ImportView({ state, dispatch, notify }: { state: State; dispatch
     } finally {
       setBusy(null);
     }
-  }, [entity, handleFile, dispatch, notify]);
+  }, [entity, handleFile, dispatch, notify, state]);
 
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -127,7 +128,7 @@ export function ImportView({ state, dispatch, notify }: { state: State; dispatch
           <Card title={t('Try a sample')} subtitle={t('Fictional datasets to explore the analysis.')}>
             <div className="grid gap-2 p-4 sm:grid-cols-3">
               {SAMPLES.map((s) => (
-                <button key={s.company} onClick={() => { dispatch({ type: 'load', ds: structuredClone(s), outcome: null, tab: 'dashboard' }); }} className="glass-field rounded-2xl p-3 text-left transition hover:border-brand-400 hover:bg-[var(--glass-hover)]">
+                <button key={s.company} onClick={() => { if (confirmDiscard(state)) dispatch({ type: 'load', ds: structuredClone(s), outcome: null, tab: 'dashboard' }); }} className="glass-field rounded-2xl p-3 text-left transition hover:border-brand-400 hover:bg-[var(--glass-hover)]">
                   <div className="mb-1 text-slate-500">{s.entity === 'bank' ? <Landmark size={16} /> : s.entity === 'mfi' ? <Users size={16} /> : <Building2 size={16} />}</div>
                   <div className="text-[12px] font-semibold leading-snug">{s.company.replace(/ \(sample.*\)/, '')}</div>
                   <div className="text-[11px] text-slate-500">{entityName(s.entity)}</div>
@@ -138,7 +139,7 @@ export function ImportView({ state, dispatch, notify }: { state: State; dispatch
         </div>
       )}
 
-      {outcome && <Review outcome={outcome} ds={state.ds} dispatch={dispatch} notify={notify} onPaste={() => setPaste(true)} />}
+      {outcome && <Review outcome={outcome} ds={state.ds} dirty={state.dirty} dispatch={dispatch} notify={notify} onPaste={() => setPaste(true)} />}
 
       <Modal open={!!pwd} onClose={() => setPwd(null)} title={<span className="flex items-center gap-2"><Lock size={15} /> Password required</span>}>
         <form onSubmit={(e) => { e.preventDefault(); if (pwd) { const f = pwd.file; setPwd(null); handleFile(f, pwdText); } }} className="space-y-4">
@@ -153,7 +154,7 @@ export function ImportView({ state, dispatch, notify }: { state: State; dispatch
           <textarea autoFocus value={pasteText} onChange={(e) => setPasteText(e.target.value)} rows={14} className={cx(inputCls, 'h-auto py-2 font-mono text-xs')} placeholder={'Statement of Profit or Loss for the year ended 30 June 2025\nParticulars          Notes   2024-25        2023-24\nRevenue               21    56,40,00,000   48,20,00,000\nCost of sales         22   (41,20,00,000) (35,90,00,000)\n…'} />
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-slate-500">Bengali digits, lakh grouping, brackets and “-” for nil are understood.</span>
-            <div className="flex gap-2"><Button onClick={() => setPaste(false)}>Cancel</Button><Button variant="primary" disabled={!pasteText.trim()} onClick={() => { const o = importPastedText(pasteText, entity === 'auto' ? undefined : entity); setPaste(false); accept(o); }}>Analyze text</Button></div>
+            <div className="flex gap-2"><Button onClick={() => setPaste(false)}>Cancel</Button><Button variant="primary" disabled={!pasteText.trim()} onClick={() => { if (!confirmDiscard(state)) return; const o = importPastedText(pasteText, entity === 'auto' ? undefined : entity); setPaste(false); accept(o); }}>Analyze text</Button></div>
           </div>
         </div>
       </Modal>
@@ -182,7 +183,7 @@ function compressPages(p: number[]): string {
   return out.join(', ');
 }
 
-function Review({ outcome, ds, dispatch, notify, onPaste }: { outcome: ImportOutcome; ds: Dataset; dispatch: (a: Action) => void; notify: (m: string) => void; onPaste: () => void }) {
+function Review({ outcome, ds, dirty, dispatch, notify, onPaste }: { outcome: ImportOutcome; ds: Dataset; dirty: boolean; dispatch: (a: Action) => void; notify: (m: string) => void; onPaste: () => void }) {
   const r = outcome.result;
   const meta = r.meta;
   const cand = outcome.ocrCandidates || [];
@@ -198,12 +199,13 @@ function Review({ outcome, ds, dispatch, notify, onPaste }: { outcome: ImportOut
     setAdding(true);
     try {
       const { ds: merged, years } = await importAndMerge(files, { base: ds });
-      dispatch({ type: 'load', ds: merged });
+      dispatch({ type: 'load', ds: merged, keepDirty: true });
       notify(`${years.length} years: ${years.join(', ')}. See Trends.`);
     } catch (e) { notify(`Couldn’t add: ${(e as Error).message}`); } finally { setAdding(false); }
   };
 
   const changeEntity = (e: EntityType) => {
+    if (!confirmDiscard({ dirty, ds })) return;
     const o = remap(outcome, e, undefined, ds.unit);
     dispatch({ type: 'load', ds: o.result.dataset, outcome: o });
     notify(`${entityName(e)} ✓`);
@@ -212,6 +214,7 @@ function Review({ outcome, ds, dispatch, notify, onPaste }: { outcome: ImportOut
   const doOcr = async () => {
     const pages = parsePages(ocrPages, meta.pages || 9999);
     if (!pages.length) return;
+    if (!confirmDiscard({ dirty, ds })) return;
     stopRef.current = false;
     setOcr({ done: 0, total: pages.length, msg: 'Starting…' });
     try {

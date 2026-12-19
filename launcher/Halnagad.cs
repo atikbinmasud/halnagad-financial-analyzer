@@ -18,8 +18,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Halnagad")]
 [assembly: AssemblyCompany("Atik Bin Masud Sarker")]
 [assembly: AssemblyCopyright("Copyright © 2026 Atik Bin Masud Sarker")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace Halnagad
 {
@@ -40,7 +40,10 @@ namespace Halnagad
         private static readonly object LogLock = new object();
         private static string _logPath;
         private static int _requestsLogged;
-        private const string Version = "1.0.0";
+        private const string Version = "1.1.0";
+        // Seconds without a heartbeat before the window counts as closed. Browsers slow timers in minimised
+        // windows to about once a minute, so this must stay well above 60.
+        private const int IdleLimitSeconds = 150;
 
         [STAThread]
         private static int Main(string[] args)
@@ -377,7 +380,7 @@ namespace Halnagad
                         ThreadPool.QueueUserWorkItem(delegate { OpenWindow(_port); });
                         return;
                     }
-                    if (path == "/api/hello") { Send(ns, 200, "application/json", Encoding.UTF8.GetBytes("{\"host\":\"halnagad\",\"version\":\"1.0.0\"}"), false); return; }
+                    if (path == "/api/hello") { Send(ns, 200, "application/json", Encoding.UTF8.GetBytes("{\"host\":\"halnagad\",\"version\":\"" + Version + "\"}"), false); return; }
                     if (path == "/api/heartbeat") { Interlocked.Exchange(ref _lastBeatTicks, DateTime.UtcNow.Ticks); _gotBeat = true; Interlocked.Exchange(ref _byeTicks, 0); Send(ns, 204, "text/plain", new byte[0], false); return; }
                     if (path == "/api/bye") { Interlocked.Exchange(ref _byeTicks, DateTime.UtcNow.Ticks); Send(ns, 204, "text/plain", new byte[0], false); return; }
                     if (method != "GET" && method != "HEAD") { Send(ns, 405, "text/plain", new byte[0], false); return; }
@@ -471,7 +474,8 @@ namespace Halnagad
                 {
                     var psi = new ProcessStartInfo(exe,
                         "--app=\"" + url + "\" --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check " +
-                        "--disable-features=Translate,msEdgeTranslate --window-size=1440,920 --class=Halnagad")
+                        "--disable-features=Translate,msEdgeTranslate --window-size=1440,920 --class=Halnagad " +
+                        "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows")
                     { UseShellExecute = false };
                     Process.Start(psi);
                     Log("Opened window with " + exe + " -> " + url);
@@ -512,7 +516,7 @@ namespace Halnagad
             {
                 // window closed: a goodbye with no heartbeat after it, or heartbeats stopped
                 if (bye > 0 && bye >= last && (now - new DateTime(bye, DateTimeKind.Utc)).TotalSeconds > 6) { Log("Window closed; shutting down"); Application.Exit(); }
-                else if ((now - new DateTime(last, DateTimeKind.Utc)).TotalSeconds > 30) { Log("No heartbeat for 30 s; shutting down"); Application.Exit(); }
+                else if ((now - new DateTime(last, DateTimeKind.Utc)).TotalSeconds > IdleLimitSeconds) { Log("No heartbeat for " + IdleLimitSeconds + " s; shutting down"); Application.Exit(); }
             }
             else if ((now - _started).TotalSeconds > 45)
             {

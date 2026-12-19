@@ -71,6 +71,7 @@ function Shell() {
           {NAV.map(({ tab, label, icon: Icon }) => (
             <button
               key={tab}
+              aria-current={state.tab === tab ? 'page' : undefined}
               onClick={() => dispatch({ type: 'tab', tab })}
               className={cx(
                 'flex w-full items-center gap-2.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-all',
@@ -101,7 +102,7 @@ function Shell() {
             ))}
           </div>
         </div>
-        <div className="px-4 pb-3 text-[10.5px] text-slate-500 dark:text-slate-400">{t('Made by')} Atik Bin Masud Sarker</div>
+        <div className="px-4 pb-3 text-[10.5px] text-slate-500 dark:text-slate-400">{t('Made by')} Atik Bin Masud Sarker · v{__APP_VERSION__}</div>
       </aside>
 
       <main className="min-w-0 flex-1 overflow-y-auto">

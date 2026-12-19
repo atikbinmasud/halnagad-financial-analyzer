@@ -33,7 +33,7 @@ export function TrendsView({ state, dispatch, notify }: { state: State; dispatch
         list.push(o.result.dataset);
       }
       const { ds: merged, years } = mergeDatasets(list);
-      dispatch({ type: 'load', ds: { ...merged, company: ds.company, sector: ds.sector, industry: ds.industry, unit: ds.unit }, outcome: null });
+      dispatch({ type: 'load', ds: { ...merged, company: ds.company, sector: ds.sector, industry: ds.industry, unit: ds.unit }, outcome: null, keepDirty: true });
       notify(`${years.length} years: ${years.join(', ')}`);
     } catch (e) {
       notify(`Couldn’t add: ${(e as Error).message}`);

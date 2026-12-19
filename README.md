@@ -1,4 +1,4 @@
-# Halnagad (হালনাগাদ) 1.0: financial statement analyzer
+# Halnagad (হালনাগাদ) 1.1: financial statement analyzer
 
 Portable, offline financial statement analyzer for **listed companies, banks/NBFIs and microfinance institutions**, built for Bangladeshi (IFRS / Bangladesh Bank / MRA) statements but works with any IFRS or US-GAAP filing.
 
@@ -47,10 +47,14 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1     # tests → web build �
 ```
 ```bash
 npm install
-npm test            # 54 tests: every importer against real fixture files, notes tables, multi-year, OCR, risk models, valuation
+npm test            # 59 tests: every importer against real fixture files, notes tables, multi-year, OCR, risk models, valuation, saved-company storage
 npm run dev         # live development in the browser
 python3 scripts/make_fixtures.py   # regenerate test documents (reportlab, openpyxl, python-docx, qpdf, LibreOffice)
+npm run build && ./scripts/build-linux.sh   # release/halnagad-linux.tar.gz
 ```
+
+### Releasing
+Bump `version` in `package.json` (plus `Version` in `launcher/Halnagad.cs` and `VERSION` in `linux/halnagad.py`), add a `CHANGELOG.md` entry, then push a tag such as `v1.2.0`. The **Release** workflow runs the tests on Windows, builds `Halnagad.exe` and the Linux bundle, and attaches both to the GitHub release. CI runs the tests and the web build on every push.
 
 ### Layout
 ```
