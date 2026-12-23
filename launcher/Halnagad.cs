@@ -18,8 +18,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Halnagad")]
 [assembly: AssemblyCompany("Atik Bin Masud Sarker")]
 [assembly: AssemblyCopyright("Copyright © 2026 Atik Bin Masud Sarker")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace Halnagad
 {
@@ -40,7 +40,7 @@ namespace Halnagad
         private static readonly object LogLock = new object();
         private static string _logPath;
         private static int _requestsLogged;
-        private const string Version = "1.1.0";
+        private const string Version = "1.2.0";
         // Seconds without a heartbeat before the window counts as closed. Browsers slow timers in minimised
         // windows to about once a minute, so this must stay well above 60.
         private const int IdleLimitSeconds = 150;

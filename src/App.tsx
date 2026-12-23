@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Calculator, FileInput, FileText, LayoutDashboard, Library, LineChart, Monitor, Moon, Sun, Table2, Users } from 'lucide-react';
+import { BarChart3, Calculator, FileInput, FileText, LayoutDashboard, Library, LineChart, Monitor, Moon, Sun, Table2, Users, Zap } from 'lucide-react';
 import { applyTheme, readTheme, Tab, ThemeChoice, useStore } from './ui/store';
 import { ImportView } from './ui/ImportView';
 import { StatementsView } from './ui/StatementsView';
@@ -10,6 +10,7 @@ import { cx } from './ui/components';
 import { TrendsView } from './ui/TrendsView';
 import { CompareView } from './ui/CompareView';
 import { ValuationView } from './ui/ValuationView';
+import { StressView } from './ui/StressView';
 import { SettingsProvider, useSettings, useT } from './ui/i18n';
 
 const NAV: { tab: Tab; label: string; icon: typeof FileInput }[] = [
@@ -19,6 +20,7 @@ const NAV: { tab: Tab; label: string; icon: typeof FileInput }[] = [
   { tab: 'trends', label: 'Trends', icon: LineChart },
   { tab: 'compare', label: 'Compare', icon: Users },
   { tab: 'charts', label: 'Charts', icon: BarChart3 },
+  { tab: 'stress', label: 'Stress test', icon: Zap },
   { tab: 'valuation', label: 'Valuation', icon: Calculator },
   { tab: 'report', label: 'Report & export', icon: FileText },
   { tab: 'library', label: 'Saved companies', icon: Library },
@@ -112,6 +114,7 @@ function Shell() {
         {state.tab === 'trends' && <TrendsView state={state} dispatch={dispatch} notify={notify} />}
         {state.tab === 'compare' && <CompareView key={state.ds.company + state.ds.current.label} state={state} dispatch={dispatch} />}
         {state.tab === 'charts' && <ChartsView state={state} />}
+        {state.tab === 'stress' && <StressView key={state.ds.entity + state.ds.company + state.ds.current.label} state={state} />}
         {state.tab === 'valuation' && <ValuationView key={state.ds.company + state.ds.current.label + state.ds.unit} state={state} />}
         {state.tab === 'report' && <ReportView state={state} notify={notify} />}
         {state.tab === 'library' && <LibraryView state={state} dispatch={dispatch} notify={notify} />}

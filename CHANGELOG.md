@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 (2026-12-23)
+
+### Added
+- **Stress test.** A new screen shows what happens to a company, bank or MFI when things go wrong. Pick a mild, moderate or severe scenario, or drag the sliders, and the health score, profit, capital, cash and ratios update as you move them. Your saved figures are never changed.
+- **How much can it take?** The same screen works out how large each shock has to be before the company makes a loss, the bank's CRAR falls below 10%, or the MFI's OSS falls below 100%.
+- The stress test is available in English and Bangla.
+
+### Changed
+- The README download links now always point to the latest release.
+
 ## 1.1.0 (2026-12-19)
 
 ### Fixed

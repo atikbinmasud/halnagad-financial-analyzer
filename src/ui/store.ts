@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer } from 'react';
 import { Dataset, EntityType, FieldKey, SourceRef, UnitKey, emptyDataset } from '../engine/fields';
 import type { ImportOutcome } from '../import';
 
-export type Tab = 'import' | 'statements' | 'dashboard' | 'trends' | 'compare' | 'charts' | 'valuation' | 'report' | 'library';
+export type Tab = 'import' | 'statements' | 'dashboard' | 'trends' | 'compare' | 'charts' | 'stress' | 'valuation' | 'report' | 'library';
 
 export interface State {
   ds: Dataset;

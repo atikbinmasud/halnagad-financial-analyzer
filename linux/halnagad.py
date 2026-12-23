@@ -3,7 +3,7 @@
 Needs only Python 3. Uses Chromium / Chrome / Edge / Brave in --app mode if installed, else your default browser."""
 import http.server, json, os, shutil, socket, subprocess, sys, threading, time, webbrowser
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 # Seconds without a heartbeat before the window counts as closed. Browsers slow timers in minimised windows
 # to about once a minute, so this must stay well above 60.
 IDLE_LIMIT = 150

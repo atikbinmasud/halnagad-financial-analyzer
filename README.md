@@ -1,9 +1,9 @@
-# Halnagad (হালনাগাদ) 1.1: financial statement analyzer
+# Halnagad (হালনাগাদ) 1.2: financial statement analyzer
 
 Portable, offline financial statement analyzer for **listed companies, banks/NBFIs and microfinance institutions**, built for Bangladeshi (IFRS / Bangladesh Bank / MRA) statements but works with any IFRS or US-GAAP filing.
 
-**Windows:** download [`download/Halnagad.exe`](download/Halnagad.exe) and double-click it. One file, no install, no internet, nothing leaves the PC.
-**Linux:** download and extract [`download/halnagad-linux.tar.gz`](download/halnagad-linux.tar.gz), run `./halnagad.sh` (needs Python 3).
+**Windows:** download [`Halnagad.exe`](https://github.com/atikbinmasud/halnagad-financial-analyzer/releases/latest/download/Halnagad.exe) and double-click it. One file, no install, no internet, nothing leaves the PC.
+**Linux:** download and extract [`halnagad-linux.tar.gz`](https://github.com/atikbinmasud/halnagad-financial-analyzer/releases/latest/download/halnagad-linux.tar.gz), run `./halnagad.sh` (needs Python 3).
 
 ## What it imports
 
@@ -35,6 +35,7 @@ Portable, offline financial statement analyzer for **listed companies, banks/NBF
 - **Peer comparison:** side-by-side ratios for saved companies, with best/weakest highlighting and a median line.
 - **Multi-year trends:** statements with 3+ year columns (e.g. five-year summaries) are kept, and several reports can be imported at once and merged into one history (the newer report wins where years overlap). Includes ratio trend lines, a year-by-year table and CAGR.
 - **Valuation:** equity DCF (OCF − capex discounted at the cost of equity) with a cost-of-equity × terminal-growth sensitivity grid, and **justified P/B** (ROE − g)/(r − g) for banks and as a cross-check.
+- **Stress test:** shock sales, input costs, loan rates or collections (companies), or bad loans, funding cost and withdrawals (banks and MFIs), and see profit, capital, cash and every ratio react live. It also finds how large each shock must be to cause a loss, push CRAR below 10% or push OSS below 100%. Illustrative, not an official supervisory test.
 - **Notes tables:** bank NPL from the loan-classification table (sub-standard + doubtful + bad/loss), provisions held, Tier 1 + Tier 2 capital, RWA and the reported CRAR % are read from the notes.
 - **Bangla interface** (EN / বাংলা switch). The generated report narrative and benchmark descriptions are still in English.
 - Exports: **Excel workbook**, HTML report, CSV, print/PDF, and `.halnagad.json` case files. Saved companies are kept on the PC.
@@ -47,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1     # tests → web build �
 ```
 ```bash
 npm install
-npm test            # 59 tests: every importer against real fixture files, notes tables, multi-year, OCR, risk models, valuation, saved-company storage
+npm test            # 68 tests: every importer against real fixture files, notes tables, multi-year, OCR, risk models, valuation, saved-company storage, stress test
 npm run dev         # live development in the browser
 python3 scripts/make_fixtures.py   # regenerate test documents (reportlab, openpyxl, python-docx, qpdf, LibreOffice)
 npm run build && ./scripts/build-linux.sh   # release/halnagad-linux.tar.gz
@@ -58,9 +59,9 @@ Bump `version` in `package.json` (plus `Version` in `launcher/Halnagad.cs` and `
 
 ### Layout
 ```
-src/engine/    field model, derived totals, ratio sets (corporate/bank/MFI), checks, summary, risk (Beneish/CAMELS/MRA), benchmarks, valuation, trends
+src/engine/    field model, derived totals, ratio sets (corporate/bank/MFI), checks, summary, risk (Beneish/CAMELS/MRA), benchmarks, valuation, trends, stress
 src/import/    readers (pdf, ocr, sheet, office, xbrl, text) → rows → mapper (sections, rules, units, plugs)
-src/ui/        React screens: Import & review, Statements, Analysis, Trends, Compare, Charts, Valuation, Report, Saved companies; i18n (EN/BN)
+src/ui/        React screens: Import & review, Statements, Analysis, Trends, Compare, Charts, Stress test, Valuation, Report, Saved companies; i18n (EN/BN)
 src/export/    Excel / HTML / CSV exporters
 launcher/      Halnagad.cs: the portable Windows host (serves the embedded app on 127.0.0.1 only)
 linux/         halnagad.py: the same host for Linux
