@@ -22,7 +22,13 @@ try {
         /win32icon:"$root\launcher\halnagad.ico" `
         /resource:"$zip,app.zip" `
         /reference:System.IO.Compression.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll `
-        "$root\launcher\Halnagad.cs"
+        "$root\launcher\Halnagad.cs" "$root\launcher\Installer.cs"
     if ($LASTEXITCODE -ne 0) { throw "Launcher build failed" }
-    Write-Host "Built release\Halnagad.exe" -ForegroundColor Green
+
+    # The installer is the same program under another name; update.json tells installed copies what is newest.
+    Copy-Item "$root\release\Halnagad.exe" "$root\release\Halnagad-Setup.exe" -Force
+    $version = (Get-Content (Join-Path $root "package.json") -Raw | ConvertFrom-Json).version
+    $sha = (Get-FileHash "$root\release\Halnagad.exe" -Algorithm SHA256).Hash.ToLower()
+    [System.IO.File]::WriteAllText("$root\release\update.json", "{`"version`":`"$version`",`"sha256`":`"$sha`"}")
+    Write-Host "Built Halnagad.exe, Halnagad-Setup.exe and update.json ($version)" -ForegroundColor Green
 } finally { Pop-Location }
