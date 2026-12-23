@@ -18,8 +18,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Halnagad")]
 [assembly: AssemblyCompany("Atik Bin Masud Sarker")]
 [assembly: AssemblyCopyright("Copyright © 2026 Atik Bin Masud Sarker")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 namespace Halnagad
 {
@@ -40,7 +40,8 @@ namespace Halnagad
         private static readonly object LogLock = new object();
         private static string _logPath;
         private static int _requestsLogged;
-        private const string Version = "1.2.0";
+        internal const string Version = "1.3.0";
+        internal static string DataDir { get { return _dataDir; } }
         // Seconds without a heartbeat before the window counts as closed. Browsers slow timers in minimised
         // windows to about once a minute, so this must stay well above 60.
         private const int IdleLimitSeconds = 150;
@@ -66,6 +67,23 @@ namespace Halnagad
             Log("exe: " + Assembly.GetExecutingAssembly().Location);
             Log("os: " + Environment.OSVersion + ", clr " + Environment.Version + ", 64-bit process: " + Environment.Is64BitProcess);
             string portFile = Path.Combine(_dataDir, "port.txt");
+
+            // Halnagad-Setup.exe is this same program under another name.
+            bool quiet = Array.IndexOf(args, "--quiet") >= 0;
+            string self = Path.GetFileNameWithoutExtension(Assembly.GetExecutingAssembly().Location);
+            bool setup = Array.IndexOf(args, "--install") >= 0 || (args.Length == 0 && self.IndexOf("setup", StringComparison.OrdinalIgnoreCase) >= 0);
+            try
+            {
+                if (setup) return Installer.Install(quiet);
+                if (Array.IndexOf(args, "--uninstall") >= 0) return Installer.Uninstall(quiet);
+                if (Array.IndexOf(args, "--update-now") >= 0) return Installer.IsInstalledCopy && Installer.CheckAndApply() ? 10 : 0;
+            }
+            catch (Exception ex)
+            {
+                if (quiet) { Log("FATAL " + ex); return 2; }
+                Fatal("Halnagad Setup did not finish", ex);
+                return 2;
+            }
 
             var mutex = new Mutex(false, "Halnagad.Portable.Desktop");
             bool owned = TryTakeMutex(mutex, 0);
@@ -131,8 +149,10 @@ namespace Halnagad
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Installer.AfterStart();
             SetupTray();
             OpenWindow(_port);
+            Installer.StartBackgroundChecks(delegate(string v) { NotifyUpdate(v); });
 
             var timer = new System.Windows.Forms.Timer { Interval = 2000 };
             timer.Tick += delegate { CheckLifetime(); };
@@ -380,7 +400,7 @@ namespace Halnagad
                         ThreadPool.QueueUserWorkItem(delegate { OpenWindow(_port); });
                         return;
                     }
-                    if (path == "/api/hello") { Send(ns, 200, "application/json", Encoding.UTF8.GetBytes("{\"host\":\"halnagad\",\"version\":\"" + Version + "\"}"), false); return; }
+                    if (path == "/api/hello") { Send(ns, 200, "application/json", Encoding.UTF8.GetBytes("{\"host\":\"halnagad\",\"version\":\"" + Version + "\",\"update\":\"" + (Installer.ReadyVersion ?? "") + "\"}"), false); return; }
                     if (path == "/api/heartbeat") { Interlocked.Exchange(ref _lastBeatTicks, DateTime.UtcNow.Ticks); _gotBeat = true; Interlocked.Exchange(ref _byeTicks, 0); Send(ns, 204, "text/plain", new byte[0], false); return; }
                     if (path == "/api/bye") { Interlocked.Exchange(ref _byeTicks, DateTime.UtcNow.Ticks); Send(ns, 204, "text/plain", new byte[0], false); return; }
                     if (method != "GET" && method != "HEAD") { Send(ns, 405, "text/plain", new byte[0], false); return; }
@@ -494,6 +514,13 @@ namespace Halnagad
             var menu = new ContextMenuStrip();
             menu.Items.Add("Open Halnagad window", null, delegate { OpenWindow(_port); });
             menu.Items.Add("Open in default browser", null, delegate { try { Process.Start("http://127.0.0.1:" + _port + "/"); } catch { } });
+            if (Installer.IsInstalledCopy)
+            {
+                var auto = new ToolStripMenuItem("Update automatically") { CheckOnClick = true, Checked = Installer.AutoUpdate };
+                auto.CheckedChanged += delegate { try { Installer.AutoUpdate = auto.Checked; } catch (Exception ex) { Log("Update setting: " + ex.Message); } };
+                menu.Items.Add(auto);
+                menu.Items.Add("Check for updates now", null, delegate { ThreadPool.QueueUserWorkItem(delegate { CheckNow(); }); });
+            }
             menu.Items.Add("Open log folder", null, delegate { try { Process.Start("explorer.exe", "\"" + _dataDir + "\""); } catch { } });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Exit Halnagad", null, delegate { Application.Exit(); });
@@ -505,6 +532,23 @@ namespace Halnagad
                 ContextMenuStrip = menu,
             };
             _tray.DoubleClick += delegate { OpenWindow(_port); };
+        }
+
+        private static void NotifyUpdate(string v)
+        {
+            try { _tray.ShowBalloonTip(8000, "Halnagad " + v + " is ready", "Close Halnagad and open it again to use the new version.", ToolTipIcon.Info); } catch { }
+        }
+
+        private static void CheckNow()
+        {
+            string msg;
+            try
+            {
+                if (Installer.CheckAndApply() || Installer.ReadyVersion != null) { NotifyUpdate(Installer.ReadyVersion); return; }
+                msg = "You have the latest version (" + Version + ").";
+            }
+            catch (Exception ex) { Log("Update check failed: " + ex.Message); msg = "Could not check for updates. Check your internet connection and try again."; }
+            try { _tray.ShowBalloonTip(6000, "Halnagad", msg, ToolTipIcon.Info); } catch { }
         }
 
         private static void CheckLifetime()

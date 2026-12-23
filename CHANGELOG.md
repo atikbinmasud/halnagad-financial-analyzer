@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (2026-12-23)
+
+### Added
+- **Windows installer.** `Halnagad-Setup.exe` installs Halnagad for your account, with Start menu and desktop shortcuts. No admin rights needed. Saved companies carry over.
+- **Automatic updates.** The installed app checks GitHub for a newer version, verifies the download and uses it the next time you open Halnagad. You can turn this off in the tray menu. The portable `Halnagad.exe` still never goes online.
+- Every push to `main` is tested, built and published as an update.
+
 ## 1.2.0 (2026-12-23)
 
 ### Added

@@ -40,6 +40,15 @@ function Shell() {
   const { lang, setLang } = useSettings();
   const [theme, setTheme] = useState<ThemeChoice>(readTheme);
   const [toast, setToast] = useState<string | null>(null);
+  const [update, setUpdate] = useState('');
+
+  // The installed Windows app reports when a newer version has been downloaded.
+  useEffect(() => {
+    const ask = () => fetch('api/hello', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.update) setUpdate(String(j.update)); }).catch(() => {});
+    ask();
+    const id = window.setInterval(ask, 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     applyTheme(theme);
@@ -84,6 +93,11 @@ function Shell() {
             </button>
           ))}
         </nav>
+        {update && (
+          <div role="status" className="mx-3 mb-2 rounded-2xl bg-brand-50 p-3 text-[12px] leading-snug text-brand-900 dark:bg-brand-400/10 dark:text-brand-200">
+            <b>{t('Update ready')}: {update}</b><br />{t('Close Halnagad and open it again to use it.')}
+          </div>
+        )}
         <div className="glass-field mx-3 mb-3 rounded-2xl p-3">
           <div className="truncate text-[12px] font-semibold" title={state.ds.company}>{state.ds.company}</div>
           <div className="truncate text-[11px] text-slate-500">{entity(state.ds.entity)}</div>

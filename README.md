@@ -1,8 +1,9 @@
-# Halnagad (হালনাগাদ) 1.2: financial statement analyzer
+# Halnagad (হালনাগাদ) 1.3: financial statement analyzer
 
 Portable, offline financial statement analyzer for **listed companies, banks/NBFIs and microfinance institutions**, built for Bangladeshi (IFRS / Bangladesh Bank / MRA) statements but works with any IFRS or US-GAAP filing.
 
-**Windows:** download [`Halnagad.exe`](https://github.com/atikbinmasud/halnagad-financial-analyzer/releases/latest/download/Halnagad.exe) and double-click it. One file, no install, no internet, nothing leaves the PC.
+**Windows (recommended):** download [`Halnagad-Setup.exe`](https://github.com/atikbinmasud/halnagad-financial-analyzer/releases/latest/download/Halnagad-Setup.exe) and open it. It installs for your account only, needs no admin rights, and updates itself.
+**Windows (portable):** download [`Halnagad.exe`](https://github.com/atikbinmasud/halnagad-financial-analyzer/releases/latest/download/Halnagad.exe) and double-click it. One file, no install, and it never goes online.
 **Linux:** download and extract [`halnagad-linux.tar.gz`](https://github.com/atikbinmasud/halnagad-financial-analyzer/releases/latest/download/halnagad-linux.tar.gz), run `./halnagad.sh` (needs Python 3).
 
 ## What it imports
@@ -48,14 +49,16 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1     # tests → web build �
 ```
 ```bash
 npm install
-npm test            # 68 tests: every importer against real fixture files, notes tables, multi-year, OCR, risk models, valuation, saved-company storage, stress test
+npm test            # 71 tests: every importer against real fixture files, notes tables, multi-year, OCR, risk models, valuation, saved-company storage, stress test
 npm run dev         # live development in the browser
 python3 scripts/make_fixtures.py   # regenerate test documents (reportlab, openpyxl, python-docx, qpdf, LibreOffice)
 npm run build && ./scripts/build-linux.sh   # release/halnagad-linux.tar.gz
 ```
 
 ### Releasing
-Bump `version` in `package.json` (plus `Version` in `launcher/Halnagad.cs` and `VERSION` in `linux/halnagad.py`), add a `CHANGELOG.md` entry, then push a tag such as `v1.2.0`. The **Release** workflow runs the tests on Windows, builds `Halnagad.exe` and the Linux bundle, and attaches both to the GitHub release. CI runs the tests and the web build on every push.
+Push to `main` and the change becomes an update. The **Release** workflow runs the tests, builds the app, then installs, updates and uninstalls it on a real Windows machine. If all of that passes, it publishes a GitHub release, and installed copies pick it up. If anything fails, nothing is published. Changes to `.md` files alone do not publish.
+
+The last version number goes up by one each time (1.3.0, 1.3.1, ...). For a bigger step, set `version` in `package.json`, e.g. `1.4.0`. The commit messages become the release notes. Pushes to other branches are built and checked but not published.
 
 ### Layout
 ```
@@ -67,6 +70,9 @@ launcher/      Halnagad.cs: the portable Windows host (serves the embedded app o
 linux/         halnagad.py: the same host for Linux
 tests/         vitest suites + fixtures (annual report PDF, secured PDFs, LibreOffice PDF, xlsx, xls, ods, csv, docx, doc, iXBRL, Tally, RTF)
 ```
+
+### Install and updates
+`Halnagad-Setup.exe` is the same program as `Halnagad.exe`; the name makes it install itself to `%LOCALAPPDATA%\Programs\Halnagad`. The installed copy asks GitHub for the newest version when it starts and every 6 hours. It downloads a newer one, checks its SHA-256 checksum, and uses it from the next start. That request is the only time it goes online, and no company data is sent. Turn it off with **Update automatically** in the tray menu. Uninstall from Windows Settings; saved companies are kept.
 
 ### How the .exe works
 `Halnagad.exe` is a small .NET Framework 4.x host (about 11 MB including the embedded web app, PDF engine and OCR data). It serves the app on `127.0.0.1` only (requests addressed to any other host are refused) and opens it in a chromeless Edge/Chrome app window with its own profile. When the window closes, the exe exits. A tray icon can reopen the window. App data (saved companies) lives in `%LOCALAPPDATA%\Halnagad`; put an empty `portable.flag` file next to the exe, or run it from a USB drive, to keep data beside the exe instead.

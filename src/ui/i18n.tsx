@@ -69,6 +69,7 @@ const BN: Record<string, string> = {
   'Marginal': 'প্রান্তিক', 'Unsatisfactory': 'অসন্তোষজনক', 'Not enough data': 'পর্যাপ্ত তথ্য নেই', '1 = strongest · 5 = weakest': '১ = সবচেয়ে শক্তিশালী · ৫ = সবচেয়ে দুর্বল',
   'Service charge within 24% cap': 'সার্ভিস চার্জ ২৪% সীমার মধ্যে', 'Liquidity reserve on members’ savings': 'সদস্যদের সঞ্চয়ের বিপরীতে তারল্য সংরক্ষণ',
   'Operationally self-sufficient': 'পরিচালনগতভাবে স্বয়ংসম্পূর্ণ', 'Portfolio quality': 'পোর্টফোলিওর মান', 'Loan loss reserve covers overdue loans': 'ঋণ সঞ্চিতি মেয়াদোত্তীর্ণ ঋণ আচ্ছাদন করে',
+  'Update ready': 'আপডেট প্রস্তুত', 'Close Halnagad and open it again to use it.': 'ব্যবহার করতে হালনাগাদ বন্ধ করে আবার খুলুন।',
   // stress test
   'Stress test': 'চাপ পরীক্ষা',
   'Your saved figures are never changed.': 'আপনার সংরক্ষিত অঙ্ক কখনো বদলায় না।',
